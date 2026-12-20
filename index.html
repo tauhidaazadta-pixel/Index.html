@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SteelFit Infrastructure - Rack Rate Calculator</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --accent: #25d366;
+      --pdf: #e11d48;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 76, 129, 0.08);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.3px; }
+    .header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .content { padding: 18px 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: span 2; }
+    label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+    .spec-badge {
+      background: #eef6ff;
+      color: var(--primary);
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: 8px 0 14px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+    .row strong { color: var(--text); }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      margin-top: 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      width: 100%;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-wa { background: var(--accent); }
+    .btn-pdf { background: var(--pdf); }
+    details {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    summary {
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .note {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    .print-header {
+      display: none;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .print-footer {
+      display: none;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 16px;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container {
+        box-shadow: none;
+        border: none;
+        max-width: 100%;
+      }
+      .header {
+        background: #fff !important;
+        color: var(--primary) !important;
+        border-bottom: 2px solid var(--primary);
+        padding: 10px 0;
+      }
+      .btn-group, details { display: none !important; }
+      .print-header, .print-footer { display: block; }
+      select, input {
+        border: none;
+        padding: 2px 0;
+        font-weight: 600;
+        background: transparent;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      .result-box {
+        background: #fff;
+        border: 1.5px solid var(--primary);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>SteelFit Infrastructure</h1>
+      <p>Slotted Angle Storage Rack Rate Calculator (Balkhu, Kathmandu)</p>
+    </div>
+
+    <div class="content">
+      <div class="print-header">
+        <strong>QUOTATION / ESTIMATE</strong> &nbsp;|&nbsp;
+        WhatsApp: +977 9843653731 &nbsp;|&nbsp;
+        Date: <span id="printDate"></span>
+      </div>
+
+      <div class="grid">
+        <div class="field full">
+          <label for="customerName">ग्राहक का नाम (वैकल्पिक - PDF के लिए)</label>
+          <input type="text" id="customerName" placeholder="जैसे: रमेश जी / ABC Store" />
+        </div>
+
+        <div class="field">
+          <label for="height">ऊँचाई (Height - ft)</label>
+          <select id="height">
+            <option value="5">5 ft</option>
+            <option value="6" selected>6 ft</option>
+            <option value="6.5">6.5 ft</option>
+            <option value="7">7 ft</option>
+            <option value="8">8 ft</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="width">चौड़ाई (Width - ft)</label>
+          <select id="width">
+            <option value="3" selected>3 ft (36")</option>
+            <option value="3.5">3.5 ft (42")</option>
+            <option value="4">4 ft (48")</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="depth">गहराई (Depth - inch)</label>
+          <select id="depth">
+            <option value="12">12 inch (1 ft)</option>
+            <option value="15">15 inch (1.25 ft)</option>
+            <option value="18" selected>18 inch (1.5 ft)</option>
+            <option value="24">24 inch (2 ft)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="shelves">शेल्फ़ की संख्या</label>
+          <input type="number" id="shelves" min="2" max="10" value="5" />
+        </div>
+
+        <div class="field">
+          <label for="gauge">शीट गेज (Thickness)</label>
+          <select id="gauge">
+            <option value="22G">22G (0.7 mm - Light)</option>
+            <option value="20G" selected>20G (0.9 mm - Standard)</option>
+            <option value="18G">18G (1.2 mm - Heavy)</option>
+            <option value="16G">16G (1.5 mm - Extra Heavy)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="qty">मात्रा (Quantity)</label>
+          <input type="number" id="qty" min="1" value="1" />
+        </div>
+      </div>
+
+      <div class="spec-badge">
+        ✔ 3" Bottom Gap Fixed &nbsp;|&nbsp; ✔ 4×8 ft Sheet Calculation
+      </div>
+
+      <div class="result-box">
+        <div class="row">
+          <span>अनुमानित वज़न (1 रैक)</span>
+          <strong id="outWeight">0 kg</strong>
+        </div>
+        <div class="row">
+          <span>शीट गेज</span>
+          <strong id="outGauge">20G</strong>
+        </div>
+        <div class="row">
+          <span>प्रति किलोग्राम रेट</span>
+          <strong id="outRate">Rs. 150 / kg</strong>
+        </div>
+        <div class="row">
+          <span>1 रैक की कीमत</span>
+          <strong id="outUnitPrice">Rs. 0</strong>
+        </div>
+        <div class="total-row">
+          <span>कुल कीमत</span>
+          <span id="outTotalPrice">Rs. 0</span>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-wa" id="btnWhatsapp">
+          WhatsApp भेजें
+        </button>
+        <button class="btn btn-pdf" id="btnPrint">
+          PDF / प्रिंट करें
+        </button>
+      </div>
+
+      <div class="print-footer">
+        SteelFit Infrastructure — Balkhu, Kathmandu, Nepal<br />
+        नोट: यह अनुमानित कोटेशन है। ट्रांसपोर्ट व फिटिंग चार्ज लोकेशन के अनुसार अलग हो सकते हैं।
+      </div>
+
+      <details>
+        <summary>⚙ रेट और वज़न सेटिंग्स (एडिट करें)</summary>
+        <div class="grid" style="margin-top:10px;">
+          <div class="field">
+            <label for="ratePerKg">रेट प्रति kg (Rs.)</label>
+            <input type="number" id="ratePerKg" value="150" min="1" />
+          </div>
+          <div class="field">
+            <label for="angleWtPerFt">एंगल वज़न (kg/ft)</label>
+            <input type="number" id="angleWtPerFt" step="0.05" value="0.45" />
+          </div>
+          <div class="field">
+            <label for="sheetWtPerSqft">शीट वज़न (kg/sq.ft)</label>
+            <input type="number" id="sheetWtPerSqft" step="0.02" value="0.66" />
+          </div>
+          <div class="field">
+            <label for="hardwareWt">नट-बोल्ट/वेस्ट (kg/रैक)</label>
+            <input type="number" id="hardwareWt" step="0.1" value="1.5" />
+          </div>
+        </div>
+        <div class="note">
+          नोट: गेज बदलने पर शीट वज़न (kg/sq.ft) और एंगल वज़न (kg/ft) ऑटो-अपडेट होते हैं। आप अपने मटेरियल के असली वज़न के हिसाब से ऊपर एडिट कर सकते हैं।
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      customerName: document.getElementById('customerName'),
+      height: document.getElementById('height'),
+      width: document.getElementById('width'),
+      depth: document.getElementById('depth'),
+      shelves: document.getElementById('shelves'),
+      gauge: document.getElementById('gauge'),
+      qty: document.getElementById('qty'),
+      ratePerKg: document.getElementById('ratePerKg'),
+      angleWtPerFt: document.getElementById('angleWtPerFt'),
+      sheetWtPerSqft: document.getElementById('sheetWtPerSqft'),
+      hardwareWt: document.getElementById('hardwareWt'),
+      outWeight: document.getElementById('outWeight'),
+      outGauge: document.getElementById('outGauge'),
+      outRate: document.getElementById('outRate'),
+      outUnitPrice: document.getElementById('outUnitPrice'),
+      outTotalPrice: document.getElementById('outTotalPrice'),
+      btnWhatsapp: document.getElementById('btnWhatsapp'),
+      btnPrint: document.getElementById('btnPrint'),
+      printDate: document.getElementById('printDate')
+    };
+
+    // Standard steel density approx weights (kg/sq.ft for sheet, kg/ft for angle)
+    const gaugePresets = {
+      '22G': { angle: 0.38, sheet: 0.51 },
+      '20G': { angle: 0.45, sheet: 0.66 },
+      '18G': { angle: 0.58, sheet: 0.88 },
+      '16G': { angle: 0.72, sheet: 1.10 }
+    };
+
+    els.printDate.textContent = new Date().toLocaleDateString('en-GB');
+
+    function formatNPR(num) {
+      return 'Rs. ' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    function calculate() {
+      const h = parseFloat(els.height.value) || 6;
+      const w = parseFloat(els.width.value) || 3;
+      const dIn = parseFloat(els.depth.value) || 18;
+      const dFt = dIn / 12;
+      const shelves = parseInt(els.shelves.value) || 5;
+      const gauge = els.gauge.value;
+      const qty = Math.max(1, parseInt(els.qty.value) || 1);
+
+      const rate = parseFloat(els.ratePerKg.value) || 150;
+      const angleWt = parseFloat(els.angleWtPerFt.value) || 0.45;
+      const sheetWt = parseFloat(els.sheetWtPerSqft.value) || 0.66;
+      const hwWt = parseFloat(els.hardwareWt.value) || 1.5;
+
+      // 4 vertical angles
+      const totalAngleFt = 4 * h;
+      const totalAngleKg = totalAngleFt * angleWt;
+
+      // Shelves sheet area (with ~10% fold/bending allowance on 4x8 ft sheet)
+      const shelfAreaSqft = w * dFt * shelves * 1.10;
+      const totalSheetKg = shelfAreaSqft * sheetWt;
+
+      const unitWeightKg = totalAngleKg + totalSheetKg + hwWt;
+      const unitPrice = unitWeightKg * rate;
+      const totalPrice = unitPrice * qty;
+
+      els.outWeight.textContent = unitWeightKg.toFixed(1) + ' kg';
+      els.outGauge.textContent = gauge;
+      els.outRate.textContent = `Rs. ${rate} / kg`;
+      els.outUnitPrice.textContent = formatNPR(unitPrice);
+      els.outTotalPrice.textContent = formatNPR(totalPrice);
+
+      return { h, w, dIn, shelves, gauge, qty, rate, unitWeightKg, unitPrice, totalPrice };
+    }
+
+    els.gauge.addEventListener('change', () => {
+      const preset = gaugePresets[els.gauge.value];
+      if (preset) {
+        els.angleWtPerFt.value = preset.angle;
+        els.sheetWtPerSqft.value = preset.sheet;
+      }
+      calculate();
+    });
+
+    Object.values(els).forEach(el => {
+      if (el.tagName === 'INPUT' || el.tagName === 'SELECT') {
+        el.addEventListener('input', calculate);
+      }
+    });
+
+    els.btnWhatsapp.addEventListener('click', () => {
+      const c = calculate();
+      const nameLine = els.customerName.value.trim() ? `ग्राहक: ${els.customerName.value.trim()}\n` : '';
+      const msg =
+        `नमस्ते SteelFit Infrastructure,\n` +
+        `मुझे इस Slotted Angle Rack का कोटेशन चाहिए:\n\n` +
+        nameLine +
+        `• साइज़: ${c.h} ft (H) × ${c.w} ft (W) × ${c.dIn}" (D)\n` +
+        `• शेल्फ़: ${c.shelves} (3" बॉटम गैप के साथ)\n` +
+        `• शीट गेज: ${c.gauge}\n` +
+        `• मात्रा: ${c.qty} पीस\n` +
+        `• अनुमानित वज़न: ${c.unitWeightKg.toFixed(1)} kg / रैक\n` +
+        `• रेट: Rs. ${c.rate}/kg\n` +
+        `• कुल अनुमानित कीमत: ${formatNPR(c.totalPrice)}\n\n` +
+        `कृपया उपलब्धता और डिलीवरी टाइम बताइए।`;
+
+      const url = `https://wa.me/9779843653731?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    });
+
+    els.btnPrint.addEventListener('click', () => {
+      window.print();
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
